@@ -161,6 +161,13 @@ nav button.mnu{display:none}#mlist{display:none}
 .sfoot .sp{flex:1}.sfoot button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
 .ig section{scroll-margin-top:64px}
 @media(max-width:760px){.sfoot{padding:8px;gap:6px;bottom:env(safe-area-inset-bottom,0px)}.sfoot .fst{order:-1;width:100%}.sfoot .sp{display:none}.sfoot button{padding:7px 10px;font-size:13px}}
+
+/* numbers and counts */
+.nb{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--th);color:var(--ac);font-weight:700;font-size:11.5px;border:1px solid var(--ln)}
+.li .nb{margin-right:7px;vertical-align:1px}
+th.nbc,td.nbc{width:30px;text-align:center;padding-left:4px!important;padding-right:4px!important}
+.cnt{display:inline-block;background:var(--ac2);color:#17302a;border-radius:999px;padding:1px 9px;font:700 12px 'DM Sans',sans-serif;vertical-align:middle;margin-left:4px}
+.lcount{font-size:13px;color:var(--mu);margin:2px 0 8px}.lcount b{color:var(--tx)}
 </style></head><body>
 <header><div class="hw"><span class="lg">🥗</span><div><h1>Healthy Meal Manager</h1><div class="sub">Costing, menu and plans for Weight Loss, Weight Balance and Weight Gain meals</div></div></div></header><div id="bar"><nav id="nav"></nav><div id="mlist"></div><div id="ctl"><span id="sv"></span><button class="b" id="thm" onclick="cycleTheme()" title="Theme"></button><button class="b" id="lob" onclick="logout()">Log out</button></div></div><main id="app"></main>
 <script>
@@ -694,5 +701,13 @@ window.ftRec=()=>DR.d2?sfoot({dirty:recDirty(),isNew:DR.idx2<0,save:'saveRec',un
 window.fAct=fn=>{const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!a.closest('aside'))a.blur();window[fn]()};
 document.addEventListener('input',e=>{if(tab!=='items'&&tab!=='recipes')return;const t=e.target;if(!t||t.closest('aside')||t.closest('.sfoot'))return;const f=document.querySelector('.sfoot');if(!f)return;f.querySelectorAll('[data-dy]').forEach(b=>b.disabled=false);const s=f.querySelector('.fst');if(s)s.innerHTML='<i class="dot wk"></i>Unsaved changes'});
 ['pick','pickRec','addItem','addRec'].forEach(fn=>{const o=window[fn];if(!o)return;window[fn]=(...a)=>{const r=o(...a);if(innerWidth<800){const s=document.querySelector('.ig section');if(s)s.scrollIntoView({block:'start'})}return r}});
+
+// ---- row numbers and counts in lists
+function numTable(t,stopTotal){if(!t||t.dataset.nb)return 0;t.dataset.nb=1;const rs=[...t.rows];if(!rs.length)return 0;const th=document.createElement('th');th.textContent='#';th.className='nbc';rs[0].insertBefore(th,rs[0].firstChild);let k=0,stop=false;rs.slice(1).forEach(r=>{const td=document.createElement('td');td.className='nbc';const tx=(r.cells[0]&&r.cells[0].innerText||'').trim();if(stopTotal&&(/^total/i.test(tx)||r.style.fontWeight==='700'))stop=true;if(!stop&&!r.querySelector('th')){k++;td.innerHTML='<span class="nb">'+k+'</span>'}r.insertBefore(td,r.firstChild)});return k}
+function numList(){const ls=document.querySelector('.ig .ls');if(!ls)return;const all=[...ls.querySelectorAll('.li')];let k=0;all.forEach(e=>{const nmEl=e.querySelector('b')||e;let s=nmEl.querySelector('.nb');if(!s){s=document.createElement('span');s.className='nb';nmEl.insertBefore(s,nmEl.firstChild)}if(e.style.display!=='none'){k++;s.textContent=k}});const word={items:'items',recipes:'recipes',customers:'customers'}[tab]||'entries';let c=ls.parentElement.querySelector('.lcount');if(!c){c=document.createElement('div');c.className='lcount';ls.parentElement.insertBefore(c,ls)}c.innerHTML=k===all.length?`<b>${all.length}</b> ${word}`:`Showing <b>${k}</b> of ${all.length} ${word}`}
+function numberize(){try{numList();if(tab==='recipes'){const t=document.querySelector('section table.rit');const k=numTable(t,false);const h=t&&t.closest('.sc')&&t.closest('.sc').previousElementSibling;}
+if(tab==='menu'){document.querySelectorAll('.mc').forEach(mc=>{const h=mc.querySelector('h3');let dishes=0;mc.querySelectorAll('table').forEach((t,i)=>{const hd=(t.rows[0]&&t.rows[0].innerText||'').trim();if(/^Dish/.test(hd)){const k=numTable(t,true);if(i===0)dishes=k}else if(/^Material/.test(hd)){const k=numTable(t,false);const ph=[...mc.querySelectorAll('h3')].find(x=>/^Packaging/.test(x.textContent));if(ph&&!ph.querySelector('.cnt'))ph.insertAdjacentHTML('beforeend',` <span class="cnt">${k} item${k===1?'':'s'}</span>`)}});if(h&&!h.querySelector('.cnt'))h.insertAdjacentHTML('beforeend',` <span class="cnt">${dishes} dish${dishes===1?'':'es'}</span>`)})}
+if(tab==='recipes'){const t=document.querySelector('section table.rit');if(t){const n=t.rows.length-1;const sc=t.closest('.sc')||t;if(!sc.previousElementSibling||!sc.previousElementSibling.classList.contains('ingh'))sc.insertAdjacentHTML('beforebegin',`<h3 class="ingh">Ingredients <span class="cnt">${n}</span></h3>`)}}}catch(e){console.warn(e)}}
+{const _r=render;render=function(){_r();numberize()};const _f=window.flt;if(_f)window.flt=v=>{_f(v);numList()}}
 boot();
 </script></body></html>
