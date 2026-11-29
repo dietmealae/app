@@ -214,12 +214,38 @@ body.hasfoot main{padding-bottom:96px}
 
 @media(max-width:1365px){#bar nav{gap:4px;padding:9px 14px}nav button{padding:6px 10px;font-size:13px}}
 
+@media(max-width:760px){.mvb button{width:28px;height:22px}}
 @media(max-width:760px){.sfoot .fst:not(:has(.dot)){display:none}.sfoot .cchip{order:-1}}
 
 .ubadge.mb{background:#e3ddf7;color:#4b3a8f}
 .mline{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mday{border:1px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:999px;padding:3px 10px;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer}
 .mday small{color:var(--mu);font-weight:500;margin-left:3px}.mday:hover{border-color:var(--ac);color:var(--ac)}
+/* themed popup */
+#dlg{position:fixed;inset:0;z-index:100;background:rgba(10,30,26,.45);display:grid;place-items:center;padding:16px;animation:dfade .12s ease-out}
+@keyframes dfade{from{opacity:0}}
+#dlg .dbx{background:var(--sf);color:var(--tx);border-radius:16px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;border:1px solid var(--ln)}
+#dlg .dhd{background:var(--hd);color:#fff;padding:13px 18px;font:700 16px 'Fraunces',Georgia,serif}
+#dlg .dhd.dz{background:#8f2d20}
+#dlg .dmsg{padding:16px 18px 4px;font-size:15px;line-height:1.5;white-space:pre-line}
+#dlg input{margin:10px 18px 0;width:calc(100% - 36px)}
+#dlg .dbt{display:flex;justify-content:flex-end;gap:8px;padding:16px 18px}
+#dlg .dzb{background:#b6402e;border-color:#b6402e}
+/* number column narrow, ingredient box wide */
+th.nbc,td.nbc{width:1%;white-space:nowrap;text-align:left!important}
+table.rit td:nth-child(2),table.rit th:nth-child(2){width:99%}table.rit input.ingin{width:100%;min-width:200px}
+/* move up / down */
+.mvb{display:inline-flex;flex-direction:column;gap:1px;margin-left:5px;vertical-align:middle}
+.mvb button{border:1px solid var(--ln);background:var(--sf);color:var(--ac);border-radius:5px;width:24px;height:18px;font-size:9px;line-height:1;padding:0;cursor:pointer}
+.mvb button:hover:not(:disabled){background:var(--ac);color:#fff}.mvb button:disabled{opacity:.3;cursor:default}
+/* sections in Lunch / Dinner */
+.msec{border:1px solid var(--ln);border-radius:12px;margin:14px 0 0;padding:0 10px 10px;background:var(--sf);border-top-width:4px}
+.msec>h3:first-child{margin:0 -10px 10px;padding:8px 12px;font-size:14.5px;border-bottom:1px solid var(--ln);background:var(--zb);border-radius:8px 8px 0 0}
+.msec.s-dish{border-top-color:#1d6b57}.msec.s-wl{border-top-color:#3b82c4}.msec.s-wb{border-top-color:#2f9e5a}.msec.s-wg{border-top-color:#e0861a}
+.msec.s-pk{border-top-color:#8a6d4b}.msec.s-tot{border-top-color:#f2b705;background:var(--zb)}
+.msec p{margin:8px 0 0}
+
+.rit td.nbc,.rit th.nbc{min-width:0!important}.rit td:nth-child(3) select{width:92px}
 </style></head><body>
 <header><div class="hw"><span class="lg">🥗</span><div><h1>Healthy Meal Manager</h1><div class="sub">Costing, menu and plans for Weight Loss, Weight Balance and Weight Gain meals</div></div><div id="ctl"><span id="sv"></span><button class="b" id="thm" onclick="cycleTheme()" title="Theme"></button><button class="b" id="lob" onclick="logout()">Log out</button></div></div></header><div id="bar"><nav id="nav"></nav><div id="mlist"></div></div><main id="app"></main>
 <script>
@@ -771,5 +797,23 @@ window.dupRec=()=>{if(recDirty()&&!confirm('This recipe has unsaved changes. The
 // ---- fold the tab row into the page menu button when it doesn't fit; full-width footer spacing
 function fitNav(){const b=document.getElementById('bar'),n=document.getElementById('nav');if(!b||!n)return;b.classList.remove('fold');if(innerWidth>760&&n.scrollWidth>n.clientWidth+1)b.classList.add('fold');document.body.classList.toggle('hasfoot',!!document.querySelector('.sfoot'))}
 {const _r2=render;render=function(){_r2();fitNav()}}addEventListener('resize',fitNav);
+// ---- themed popups (replace browser confirm / alert / prompt)
+const DLG={tok:null,last:null};
+const rememberEv=t=>e=>{if(e.target&&e.target.closest&&!e.target.closest('#dlg')){const el=e.target.closest('button,select,input,a,[onclick]')||e.target;DLG.last={el,type:t,on:el.getAttribute&&(el.getAttribute('onclick')||el.getAttribute('onchange')),tx:(el.textContent||'').trim()}}};
+document.addEventListener('click',rememberEv('click'),true);document.addEventListener('change',rememberEv('change'),true);
+function replayLast(){const L=DLG.last;if(!L)return;let el=L.el;if(!el||!el.isConnected){el=[...document.querySelectorAll('[onclick],[onchange]')].find(x=>(x.getAttribute('onclick')||x.getAttribute('onchange'))===L.on&&(x.textContent||'').trim()===L.tx)||null}if(!el){DLG.tok=null;return}if(L.type==='click')el.click();else el.dispatchEvent(new Event('change',{bubbles:true}));DLG.tok=null}
+function openDlg(kind,msg){closeDlg();const danger=/^(Delete|Remove|Clear|Replace|Restore)/i.test(msg)||/cannot be undone/i.test(msg);const title=kind==='a'?'Message':kind==='p'?'Enter a value':danger?'Please confirm':'Are you sure?';const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbx" role="dialog" aria-modal="true"><div class="dhd ${danger?'dz':''}">${danger?'⚠ ':''}${title}</div><div class="dmsg">${esc(msg)}</div>${kind==='p'?'<input id="dlgin" type="password" autocomplete="new-password">':''}<div class="dbt">${kind==='a'?'':'<button class="lk" id="dlgno">Cancel</button>'}<button class="b ${danger?'dzb':''}" id="dlgok">${kind==='a'?'OK':danger&&/^Delete/i.test(msg)?'Delete':'OK'}</button></div></div>`;document.body.appendChild(d);
+const ok=()=>{const v=kind==='p'?document.getElementById('dlgin').value:null;closeDlg();if(kind==='c'){DLG.tok={k:'c',m:msg};replayLast()}else if(kind==='p'){DLG.tok={k:'p',m:msg,v};replayLast()}};
+document.getElementById('dlgok').onclick=ok;const no=document.getElementById('dlgno');if(no)no.onclick=closeDlg;d.addEventListener('mousedown',e=>{if(e.target===d&&kind!=='a')closeDlg()});d.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();if(e.key==='Enter'){e.preventDefault();ok()}});setTimeout(()=>{const f=document.getElementById(kind==='p'?'dlgin':'dlgok');if(f)f.focus()},20)}
+function closeDlg(){const d=document.getElementById('dlg');if(d)d.remove()}
+window.confirm=msg=>{msg=String(msg);if(DLG.tok&&DLG.tok.k==='c'&&DLG.tok.m===msg){DLG.tok=null;return true}openDlg('c',msg);return false};
+window.prompt=msg=>{msg=String(msg);if(DLG.tok&&DLG.tok.k==='p'&&DLG.tok.m===msg){const v=DLG.tok.v;DLG.tok=null;return v}openDlg('p',msg);return null};
+window.alert=msg=>openDlg('a',String(msg));
+// ---- move rows up and down (menu dishes, recipe ingredients)
+window.mvRow=(p,i,dd)=>{const[o,k]=ref(p),a=o[k];const j=i+dd;if(!a||j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;if(isD(p)){itMsg='';render()}else save()};
+function addMovers(t){const rows=[...t.rows].slice(1).filter(r=>r.querySelector('button[onclick^="del("]'));const n=rows.length;rows.forEach(r=>{const m=/del\('([^']+)',(\d+)\)/.exec(r.querySelector('button[onclick^="del("]').getAttribute('onclick'));if(!m)return;const p=m[1],i=+m[2],c=r.cells[0];if(!c||c.querySelector('.mvb'))return;c.insertAdjacentHTML('beforeend',`<span class="mvb"><button title="Move up" ${i===0?'disabled':''} onclick="mvRow('${p}',${i},-1)">▲</button><button title="Move down" ${i===n-1?'disabled':''} onclick="mvRow('${p}',${i},1)">▼</button></span>`)})}
+// ---- clear sections in each Lunch / Dinner block
+function sectionMenu(){document.querySelectorAll('.mc').forEach(mc=>{const hs=[...mc.children].filter(c=>c.tagName==='H3');if(!hs.length||mc.dataset.sec)return;mc.dataset.sec=1;const first=hs[0];let cur=null;[...mc.children].forEach(c=>{if(c===first)return;if(c.tagName==='H3'||!cur){cur=document.createElement('div');const tx=c.tagName==='H3'?c.textContent:'';cur.className='msec '+(c.tagName!=='H3'?'s-dish':/Weight Loss/.test(tx)?'s-wl':/Weight Balance/.test(tx)?'s-wb':/Weight Gain/.test(tx)?'s-wg':/^Packaging/.test(tx)?'s-pk':/^Totals/.test(tx)?'s-tot':'s-oth');if(c.tagName!=='H3')cur.insertAdjacentHTML('afterbegin','<h3>Dishes</h3>');mc.insertBefore(cur,c)}cur.appendChild(c)})})}
+{const _r3=render;render=function(){_r3();try{if(tab==='menu'){document.querySelectorAll('.mc').forEach(mc=>{const t=mc.querySelector('table');if(t&&/^#?\s*Dish/.test((t.rows[0]||{}).innerText||''))addMovers(t)});sectionMenu()}if(tab==='recipes'){const t=document.querySelector('table.rit');if(t)addMovers(t)}}catch(e){console.warn(e)}}}
 boot();
 </script></body></html>
