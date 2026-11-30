@@ -351,6 +351,15 @@ button.kbadge{border:0;cursor:default}button.kbtn{cursor:pointer}button.kbtn:hov
 :root[data-kit="AE"][data-theme="light"]{--bg:#edf5f4;--sf:#fff;--tx:#132d2b;--mu:#557370;--ln:#d2e3e1;--ac:#127a74;--ac2:#13bbb4;--hd:#0e6b66;--th:#e0efed;--zb:#f3faf9}
 :root[data-kit="AE"] nav button.on,:root[data-kit="AE"] #mlist button.on,:root[data-kit="AE"] nav button.mnu{color:#05302d}
 .lg.logo{background:#fff;padding:3px;overflow:hidden}.lg.logo img{width:100%;height:100%;object-fit:contain;display:block}
+
+/* compact stages and cuts */
+.sc2{padding:10px 12px 12px}.sc2>h3{margin-bottom:8px}
+.sgrid{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;align-items:start}
+.slab{font-weight:700;font-size:13px;padding-top:4px;cursor:help;white-space:nowrap}.slab i{font-style:normal;color:var(--mu);font-weight:500;font-size:12px}
+.sc2 .cutchips{gap:5px}
+.sc2 .cutc{padding:3px 10px;font-size:12.5px;line-height:1.5}
+.sc2 .othr input{width:92px;padding:3px 10px;font-size:12.5px;border-radius:999px;height:auto}
+@media(max-width:600px){.sgrid{grid-template-columns:1fr;gap:4px}.slab{padding-top:0}}
 </style></head><body>
 <header><div class="hw"><span class="lg">🥗</span><div><h1>Healthy Meal Manager</h1><div class="sub">Costing, menu and plans for Weight Loss, Weight Balance and Weight Gain meals</div></div><div id="ctl"><span id="kit"></span><span id="sv"></span><button class="b" id="thm" onclick="cycleTheme()" title="Theme"></button><button class="b" id="lob" onclick="logout()">Log out</button></div></div></header><div id="bar"><nav id="nav"></nav><div id="mlist"></div></div><main id="app"></main>
 <script>
@@ -1109,12 +1118,12 @@ window.togStage=(p,name)=>{const[o,k]=ref(p),x=o[k];x.st=x.st||[];const j=x.st.f
 window.addOtherStage=p=>{const v=(stOther||'').trim();if(!v)return;stOther='';togStage(p,v.charAt(0).toUpperCase()+v.slice(1))};
 function setupBox(x,p){const st=x.st||[],names=st.map(s=>(s.name||'').toLowerCase()),full=st.length>=2,cs=cutsOf(x);
 const extra=st.filter(s=>!STPRE.some(z=>z.toLowerCase()===(s.name||'').toLowerCase()));
-return`<div class="isec"><h3><span class="stp">2</span> Stages and cuts</h3>
-<div class="sub2">Stages <span class="mu sm">only if the weight changes, up to 2 after Raw</span></div>
+return`<div class="isec sc2"><h3><span class="stp">2</span> Stages and cuts</h3>
+<div class="sgrid"><div class="slab" title="Only if the weight changes (peeled, trimmed, boiled). Up to 2 after Raw.">Stages <i>ⓘ</i></div>
 <div class="cutchips"><button class="cutc on fix" title="Always on">✓ Raw</button>${[...STPRE,...extra.map(s=>s.name)].map(z=>{const on=names.includes(z.toLowerCase());return`<button class="cutc ${on?'on':''}" ${!on&&full?'disabled':''} onclick="togStage('${p}','${esc(z).replace(/'/g,"\\'")}')">${on?'✓ ':''}${esc(z)}</button>`}).join('')}
-${full?'':`<span class="othr"><input placeholder="Other stage" value="${esc(stOther)}" oninput="stOther=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addOtherStage('${p}')}"><button class="lk" onclick="addOtherStage('${p}')">Add</button></span>`}</div>
-<div class="sub2" style="margin-top:12px">Cuts <span class="mu sm">how the cook cuts it in recipes</span></div>
-<div class="cutchips">${ALLC.map(c=>`<button class="cutc ${cs.includes(c)?'on':''} ${c==='whole'?'fix':''}" onclick="togCut('${p}','${c}')" ${c==='whole'?'title="Always on"':''}>${cs.includes(c)?'✓ ':''}${c}</button>`).join('')}</div></div>`}
+${full?'':`<span class="othr"><input placeholder="+ Other" title="Type a stage name and press Enter" value="${esc(stOther)}" oninput="stOther=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addOtherStage('${p}')}" onblur="if(stOther.trim())addOtherStage('${p}')"></span>`}</div>
+<div class="slab" title="How the cook cuts it in recipes. Cuts don't change cost or nutrition.">Cuts <i>ⓘ</i></div>
+<div class="cutchips">${ALLC.map(c=>`<button class="cutc ${cs.includes(c)?'on':''} ${c==='whole'?'fix':''}" onclick="togCut('${p}','${c}')" ${c==='whole'?'title="Always on"':''}>${cs.includes(c)?'✓ ':''}${c}</button>`).join('')}</div></div></div>`}
 function aiAsk(x){const nm=(x.name||'').trim();if(!nm)return`<p class="neg sm" style="margin:0 0 8px">Type the item name in step 1 first.</p>`;const st=['Raw',...(x.st||[]).map(s=>s.name).filter(Boolean)],cs=cutsOf(x);return`<div class="aiask"><b>${esc(nm)}</b> · stages: ${st.map(esc).join(', ')} · cuts: ${cs.length>1?cs.map(esc).join(', '):'AI will suggest'}</div>`}
 window.stagePrompt=i=>{const x=DR.dr;if(!x||!(x.name||'').trim())return'Type the item name first.';const names=(x.st||[]).map(s=>s.name).filter(Boolean),cs=cutsOf(x);
 return`You are a nutrition and kitchen assistant for a diet meal kitchen. Food item: "${x.name}", bought raw. ${names.length?'Use exactly these stages after raw, in this order: '+names.join(', ')+'. For each stage estimate the weight in grams you end up with from 1000 g of raw, and the nutrition per 100 g of that stage.':'There are no stages after raw, so give an empty stages list.'} Give the raw nutrition per 100 g (kcal, protein g, carbs g, fat g, fiber g), and cooked_yield_percent: the weight after normal cooking as a percent of the weight you start with (for example chicken 70, rice cooked in water about 260). ${nutSrc()} ${cs.length>1?'Use exactly these cuts: '+cs.join(', ')+'.':'Choose the cuts a cook would normally use, only from: '+ALLC.join(', ')+' (always include whole).'} Give "spoon": the grams in 1 tsp and 1 tbsp for "whole" and for each of those cuts where a spoon makes sense (skip items never measured by spoon, such as chicken). Give "pieces": the usual piece sizes cooks count, with their raw weight in grams as bought (for example onion small 70, medium 110, large 150; garlic clove 5), or an empty list if the item is not counted in pieces. Reply with JSON only, with no other text, in this shape: {"cooked_yield_percent":0,"raw":{"cal":0,"p":0,"c":0,"f":0,"fi":0},"stages":[{"name":"","w":0,"cal":0,"p":0,"c":0,"f":0,"fi":0}],"cuts":["whole"],"spoon":{"whole":{"tsp":0,"tbsp":0}},"pieces":[{"name":"","g":0}]}`};
