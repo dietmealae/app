@@ -408,6 +408,21 @@ table.rit input[type=number]{padding:6px 7px!important;-moz-appearance:textfield
 table.rit input[type=number]{width:72px!important;font-size:14px!important;padding:6px 6px!important}
 
 table.rit input[type=number]{width:62px!important}
+
+/* narrower Stage / Cut / Unit, wider Ingredient, totals row */
+table.rit td:nth-child(3) select{width:92px!important}
+table.rit td:nth-child(4) select{width:86px!important}
+table.rit td:nth-child(6) select{width:78px!important}
+table.rit input.ingin{min-width:150px!important}
+table.rit select{font-size:13px!important;padding:6px 2px 6px 6px!important}
+table.rit tr.itot td{background:var(--th);border-top:2px solid var(--ac);text-align:right;white-space:nowrap}
+table.rit tr.itot td:nth-child(2){text-align:left}
+
+table.rit td:nth-child(3) select{width:104px!important}table.rit td:nth-child(4) select{width:98px!important}table.rit td:nth-child(6) select{width:86px!important}table.rit input.ingin{width:172px!important;min-width:0!important}
+
+table.rit input.ingin{width:164px!important}table.rit td:nth-child(6) select{width:84px!important}
+
+table.rit input[type=number]{width:58px!important;font-size:13.5px!important}table.rit input.ingin{width:158px!important;font-size:14px}
 </style></head><body>
 <header><div class="hw"><span class="lg">🥗</span><div><h1>Healthy Meal Manager</h1><div class="sub">Costing, menu and plans for Weight Loss, Weight Balance and Weight Gain meals</div></div><div id="ctl"><span id="kit"></span><span id="sv"></span><button class="b" id="thm" onclick="cycleTheme()" title="Theme"></button><button class="b" id="lob" onclick="logout()">Log out</button></div></div></header><div id="bar"><nav id="nav"></nav><div id="mlist"></div></div><main id="app"></main>
 <script>
@@ -1203,5 +1218,12 @@ return`<div class="btiles">${tile('Take from store',f(c.raw)+' g','raw, as bough
 <div class="sc" style="margin-top:10px"><table class="btab"><tr><th>Nutrition</th><th>kcal</th><th>Protein g</th><th>Carbs g</th><th>Fat g</th><th>Fiber g</th></tr>
 <tr><td>Per 100 g cooked</td><td><b>${f(per('cal'),0)}</b></td><td>${f(per('p'),1)}</td><td>${f(per('c'),1)}</td><td>${f(per('f'),1)}</td><td>${f(per('fi'),1)}</td></tr>
 <tr><td>Whole batch</td><td>${f(c.cal,0)}</td><td>${f(c.p,1)}</td><td>${f(c.c,1)}</td><td>${f(c.f,1)}</td><td>${f(c.fi,1)}</td></tr></table></div>`}
+
+// ---- totals row under the ingredient table
+function ingTotals(){const t=document.querySelector('table.rit');if(!t||t.querySelector('tr.itot'))return;const rows=[...t.rows].slice(1).filter(r=>r.querySelector('button[onclick^="del("]'));if(!rows.length)return;
+const hd=[...t.rows[0].cells].map(c=>c.innerText.replace(/\s+/g,' ').trim());const col=k=>hd.indexOf(k);const ix=['Grams','Buy g','Cooked g','Cost'].map(col);if(ix.some(i=>i<0))return;
+const num=s=>parseFloat(String(s).replace(/,/g,''))||0;const sum=ix.map(i=>rows.reduce((a,r)=>a+num(r.cells[i]&&r.cells[i].innerText),0));
+const tr=document.createElement('tr');tr.className='itot';const n0=hd.length;let html='';for(let i=0;i<n0;i++){const j=ix.indexOf(i);if(i===1)html+=`<td><b>Total</b> <span class="mu sm">${rows.length} item${rows.length===1?'':'s'}</span></td>`;else html+=`<td${i===0?' class="nbc"':''}>${j>=0?`<b>${f(sum[j],j===3?2:1)}</b>`:''}</td>`}tr.innerHTML=html;t.appendChild(tr)}
+{const _r7=render;render=function(){_r7();try{if(tab==='recipes')ingTotals()}catch(e){console.warn(e)}}}
 boot();
 </script></body></html>
