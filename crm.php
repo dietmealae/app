@@ -6,11 +6,13 @@ start_session();
 $a = $_GET['a'] ?? '';
 $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 if ($post && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) out(['ok' => false], 415);
-if (empty($_SESSION['uid']) || (($_SESSION['k'] ?? kitchen()['code']) !== kitchen()['code'])) out(['ok' => false], 401);
+$U = auth_user();
+if (!$U) out(['ok' => false], 401);
+if (!in_array(cur_code(), $U['kits'], true)) out(['ok' => false, 'error' => 'You do not have access to this kitchen.'], 403);
 $b = json_decode(file_get_contents('php://input') ?: '', true);
 if (!is_array($b)) $b = [];
-$isAdmin = ($_SESSION['role'] ?? '') === 'admin';
-$user = (string)($_SESSION['user'] ?? '');
+$isAdmin = $U['role'] === 'admin';
+$user = $U['user'];
 
 function need_admin(bool $isAdmin): void {
     if (!$isAdmin) out(['ok' => false, 'error' => 'Your account cannot delete. Please ask an admin.'], 403);

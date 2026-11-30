@@ -11,33 +11,79 @@ function cfg(): array {
     return $c;
 }
 
-function kitchen(): array {
-    static $k = null;
-    if ($k === null) {
-        $c = cfg()['kitchen'] ?? [];
-        $k = [
-            'code' => preg_replace('/[^A-Z]/', '', strtoupper((string)($c['code'] ?? 'AE'))) ?: 'AE',
-            'name' => (string)($c['name'] ?? 'UAE'),
-            'currency' => (string)($c['currency'] ?? 'AED'),
-            'tax_label' => (string)($c['tax_label'] ?? 'VAT'),
-            'nutrition' => (string)($c['nutrition'] ?? 'usda'),
-            'links' => array_values(array_filter(array_map(fn($l) => ['label' => (string)($l['label'] ?? ''), 'url' => (string)($l['url'] ?? '')], (array)($c['links'] ?? [])), fn($l) => $l['label'] !== '' && preg_match('~^(/|https://)~', $l['url']))),
+// ---- kitchens: each has its own database. The first one is the main kitchen and holds the logins.
+function kitchens(): array {
+    static $L = null;
+    if ($L !== null) return $L;
+    $c = cfg(); $L = [];
+    $mk = function (array $k, string $def) use ($c): array {
+        return [
+            'code' => preg_replace('/[^A-Z]/', '', strtoupper((string)($k['code'] ?? $def))) ?: $def,
+            'name' => (string)($k['name'] ?? 'UAE'),
+            'currency' => (string)($k['currency'] ?? 'AED'),
+            'tax_label' => (string)($k['tax_label'] ?? 'VAT'),
+            'nutrition' => (string)($k['nutrition'] ?? 'usda'),
+            'db_host' => (string)($k['db_host'] ?? ($c['db_host'] ?? 'localhost')),
+            'db_name' => (string)($k['db_name'] ?? ($c['db_name'] ?? '')),
+            'db_user' => (string)($k['db_user'] ?? ($c['db_user'] ?? '')),
+            'db_pass' => (string)($k['db_pass'] ?? ($c['db_pass'] ?? '')),
         ];
+    };
+    foreach ((array)($c['kitchens'] ?? []) as $k) {
+        if (!is_array($k)) continue;
+        $x = $mk($k, 'AE');
+        if (!isset($L[$x['code']])) $L[$x['code']] = $x;
     }
-    return $k;
+    if (!$L) { $x = $mk((array)($c['kitchen'] ?? []), 'AE'); $L[$x['code']] = $x; }
+    return $L;
 }
+function kitchen_pub(array $k): array {
+    return ['code' => $k['code'], 'name' => $k['name'], 'currency' => $k['currency'], 'tax_label' => $k['tax_label'], 'nutrition' => $k['nutrition']];
+}
+function main_code(): string { return (string)array_key_first(kitchens()); }
+function cur_code(): string {
+    $k = preg_replace('/[^A-Z]/', '', strtoupper((string)($_GET['k'] ?? '')));
+    return isset(kitchens()[$k]) ? $k : main_code();
+}
+function kitchen(): array { return kitchen_pub(kitchens()[cur_code()]); }
 
-function db(): PDO {
-    static $p = null;
-    if ($p === null) {
-        $c = cfg();
-        $p = new PDO(
-            "mysql:host={$c['db_host']};dbname={$c['db_name']};charset=utf8mb4",
-            $c['db_user'], $c['db_pass'],
+function pdo_for(string $code): PDO {
+    static $P = [];
+    if (!isset($P[$code])) {
+        $k = kitchens()[$code];
+        $P[$code] = new PDO(
+            "mysql:host={$k['db_host']};dbname={$k['db_name']};charset=utf8mb4",
+            $k['db_user'], $k['db_pass'],
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
         );
     }
-    return $p;
+    return $P[$code];
+}
+// Database of the kitchen this request is for (?k=AE / ?k=IN).
+function db(): PDO { return pdo_for(cur_code()); }
+// Main kitchen database: logins and login attempts live here.
+function maindb(): PDO { return pdo_for(main_code()); }
+
+function ensure_users(PDO $pdo): void {
+    try { $pdo->query('SELECT kitchens FROM users LIMIT 1'); }
+    catch (PDOException $e) { $pdo->exec('ALTER TABLE users ADD COLUMN kitchens VARCHAR(200) NOT NULL DEFAULT ""'); }
+}
+// Kitchens a user may open. Admins: all. Others: the ticked ones, or the main kitchen if none are ticked.
+function user_kits(string $role, string $kits): array {
+    $all = array_keys(kitchens());
+    if ($role === 'admin') return $all;
+    $a = array_values(array_intersect($all, array_filter(array_map('trim', explode(',', $kits)))));
+    return $a ?: [main_code()];
+}
+// The logged-in user, checked against the database on every request (removed users and changed access apply at once).
+function auth_user(): ?array {
+    if (empty($_SESSION['uid'])) return null;
+    $pdo = maindb(); ensure_users($pdo);
+    $st = $pdo->prepare('SELECT id, username, role, kitchens FROM users WHERE id = ?');
+    $st->execute([(int)$_SESSION['uid']]);
+    $r = $st->fetch();
+    if (!$r) { $_SESSION = []; return null; }
+    return ['id' => (int)$r['id'], 'user' => $r['username'], 'role' => $r['role'], 'kits' => user_kits($r['role'], (string)$r['kitchens'])];
 }
 
 function start_session(): void {
@@ -46,8 +92,7 @@ function start_session(): void {
         'lifetime' => 0, 'path' => $path,
         'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true, 'samesite' => 'Strict',
     ]);
-    $kc = kitchen()['code'];
-    session_name($kc === 'AE' ? 'mealsid' : 'mealsid_' . strtolower($kc));
+    session_name('mealsid');
     session_start();
 }
 

@@ -7,24 +7,29 @@ $a = $_GET['a'] ?? '';
 $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 if ($post && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) out(['ok' => false], 415);
 $body = json_decode(file_get_contents('php://input') ?: '', true);
-$authed = !empty($_SESSION['uid']) && (($_SESSION['k'] ?? kitchen()['code']) === kitchen()['code']);
-$isAdmin = $authed && ($_SESSION['role'] ?? '') === 'admin';
+$U = null;
+try { $U = auth_user(); } catch (Throwable $e) { error_log($e->getMessage()); }
+$authed = $U !== null;
+$isAdmin = $authed && $U['role'] === 'admin';
+$here = $authed && in_array(cur_code(), $U['kits'], true);
+$kpub = fn(array $codes) => array_values(array_map(fn($c) => kitchen_pub(kitchens()[$c]), $codes));
 
 try {
     switch ($a) {
         case 'me':
-            out($authed ? ['ok' => true, 'user' => $_SESSION['user'], 'role' => $_SESSION['role'] ?? 'editor', 'kitchen' => kitchen()] : ['ok' => false, 'kitchen' => kitchen()]);
+            if (!$authed) out(['ok' => false, 'kitchen' => kitchen_pub(kitchens()[main_code()])]);
+            out(['ok' => true, 'user' => $U['user'], 'role' => $U['role'], 'kitchen' => kitchen_pub(kitchens()[$here ? cur_code() : $U['kits'][0]]), 'kitchens' => $kpub($U['kits'])]);
 
         case 'login':
             if (!$post) out(['ok' => false], 405);
-            $pdo = db();
+            $pdo = maindb(); ensure_users($pdo);
             $ip = $_SERVER['REMOTE_ADDR'] ?? '';
             $st = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND at_time > (NOW() - INTERVAL 15 MINUTE)');
             $st->execute([$ip]);
             if ((int)$st->fetchColumn() >= 8) out(['ok' => false, 'error' => 'Too many attempts. Try again in 15 minutes.'], 429);
             $u = trim((string)($body['u'] ?? ''));
             $p = (string)($body['p'] ?? '');
-            $st = $pdo->prepare('SELECT id, username, pass_hash, role FROM users WHERE username = ?');
+            $st = $pdo->prepare('SELECT id, username, pass_hash, role, kitchens FROM users WHERE username = ?');
             $st->execute([$u]);
             $r = $st->fetch();
             if ($r && password_verify($p, $r['pass_hash'])) {
@@ -32,9 +37,9 @@ try {
                 $_SESSION['uid'] = (int)$r['id'];
                 $_SESSION['user'] = $r['username'];
                 $_SESSION['role'] = $r['role'];
-                $_SESSION['k'] = kitchen()['code'];
                 $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
-                out(['ok' => true, 'role' => $r['role'], 'user' => $r['username'], 'kitchen' => kitchen()]);
+                $ks = user_kits($r['role'], (string)$r['kitchens']);
+                out(['ok' => true, 'role' => $r['role'], 'user' => $r['username'], 'kitchen' => kitchen_pub(kitchens()[in_array(cur_code(), $ks, true) ? cur_code() : $ks[0]]), 'kitchens' => $kpub($ks)]);
             }
             $pdo->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
             usleep(700000);
@@ -47,17 +52,22 @@ try {
 
         case 'ver':
             if (!$authed) out(['ok' => false], 401);
+            if (!$here) out(['ok' => false, 'error' => 'You do not have access to this kitchen.'], 403);
             $pdo = db(); ensure_ver($pdo);
             out(['ok' => true, 'ver' => (int)$pdo->query('SELECT COALESCE(MAX(ver), 0) FROM app_state')->fetchColumn()]);
 
         case 'load':
             if (!$authed) out(['ok' => false], 401);
-            $pdo = db(); ensure_ver($pdo);
+            if (!$here) out(['ok' => false, 'error' => 'You do not have access to this kitchen.'], 403);
+            $pdo = db();
+            try { $pdo->query('SELECT 1 FROM app_state LIMIT 1'); } catch (PDOException $e) { create_tables($pdo); }
+            ensure_ver($pdo);
             $r = $pdo->query('SELECT data, ver FROM app_state WHERE id = 1')->fetch();
             out(['ok' => true, 'json' => $r ? $r['data'] : null, 'ver' => $r ? (int)$r['ver'] : 0]);
 
         case 'save':
             if (!$authed || !$post) out(['ok' => false], $authed ? 405 : 401);
+            if (!$here) out(['ok' => false, 'error' => 'You do not have access to this kitchen.'], 403);
             $j = (string)($body['json'] ?? '');
             $d = json_decode($j, true);
             if (!is_array($d) || !isset($d['items']) || !is_array($d['items'])) out(['ok' => false, 'error' => 'Invalid data'], 400);
@@ -91,7 +101,8 @@ try {
 
         case 'users':
             if (!$isAdmin) out(['ok' => false], 403);
-            out(['ok' => true, 'users' => db()->query('SELECT id, username, role FROM users ORDER BY id')->fetchAll()]);
+            $pdo = maindb(); ensure_users($pdo);
+            out(['ok' => true, 'users' => array_map(fn($r) => ['id' => (int)$r['id'], 'username' => $r['username'], 'role' => $r['role'], 'kitchens' => user_kits($r['role'], (string)$r['kitchens'])], $pdo->query('SELECT id, username, role, kitchens FROM users ORDER BY id')->fetchAll())]);
 
         case 'user_add':
             if (!$isAdmin || !$post) out(['ok' => false], 403);
@@ -101,7 +112,9 @@ try {
             if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $u)) out(['ok' => false, 'error' => 'Username must be 3 to 50 letters, numbers, dot, dash or underscore.'], 400);
             if (strlen($p) < 10) out(['ok' => false, 'error' => 'Password must be at least 10 characters.'], 400);
             try {
-                db()->prepare('INSERT INTO users (username, pass_hash, role) VALUES (?, ?, ?)')->execute([$u, password_hash($p, PASSWORD_DEFAULT), $role]);
+                $ks = implode(',', array_values(array_intersect(array_keys(kitchens()), array_map('strval', (array)($body['kitchens'] ?? [])))));
+                $pdo = maindb(); ensure_users($pdo);
+                $pdo->prepare('INSERT INTO users (username, pass_hash, role, kitchens) VALUES (?, ?, ?, ?)')->execute([$u, password_hash($p, PASSWORD_DEFAULT), $role, $ks]);
             } catch (PDOException $e) {
                 if ($e->getCode() === '23000') out(['ok' => false, 'error' => 'That username already exists.'], 409);
                 throw $e;
@@ -112,14 +125,22 @@ try {
             if (!$isAdmin || !$post) out(['ok' => false], 403);
             $p = (string)($body['p'] ?? '');
             if (strlen($p) < 10) out(['ok' => false, 'error' => 'Password must be at least 10 characters.'], 400);
-            db()->prepare('UPDATE users SET pass_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), (int)($body['id'] ?? 0)]);
+            maindb()->prepare('UPDATE users SET pass_hash = ? WHERE id = ?')->execute([password_hash($p, PASSWORD_DEFAULT), (int)($body['id'] ?? 0)]);
             out(['ok' => true]);
 
         case 'user_del':
             if (!$isAdmin || !$post) out(['ok' => false], 403);
             $id = (int)($body['id'] ?? 0);
-            if ($id === (int)$_SESSION['uid']) out(['ok' => false, 'error' => 'You cannot remove your own account.'], 400);
-            db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            if ($id === $U['id']) out(['ok' => false, 'error' => 'You cannot remove your own account.'], 400);
+            maindb()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            out(['ok' => true]);
+
+        case 'user_kitchens':
+            if (!$isAdmin || !$post) out(['ok' => false], 403);
+            $ks = array_values(array_intersect(array_keys(kitchens()), array_map('strval', (array)($body['kitchens'] ?? []))));
+            if (!$ks) out(['ok' => false, 'error' => 'A user needs at least one kitchen.'], 400);
+            $pdo = maindb(); ensure_users($pdo);
+            $pdo->prepare('UPDATE users SET kitchens = ? WHERE id = ?')->execute([implode(',', $ks), (int)($body['id'] ?? 0)]);
             out(['ok' => true]);
 
         default:
