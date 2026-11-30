@@ -1,6 +1,8 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=$HOME/dietmeal.ae/app/
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/cp index.html api.php crm.php lib.php setup.php config.sample.php $DEPLOYPATH
+    - export UAE=$HOME/dietmeal.ae/app/
+    - export IND=$HOME/dietmeal.ae/india/
+    - /bin/mkdir -p $UAE $IND
+    - /bin/cp index.html api.php crm.php lib.php setup.php config.sample.php $UAE
+    - /bin/cp index.html api.php crm.php lib.php setup.php config.sample.php $IND
