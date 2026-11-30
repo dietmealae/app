@@ -1,10 +1,30 @@
 <?php
-// Copy this file to config.php ON THE SERVER (File Manager) and fill in the values.
-// Never upload config.php to GitHub.
+// Copy this file to config.php in the kitchen's folder (app/ or india/) and fill in the values.
+// config.php stays on the server only. Never upload it to GitHub.
 return [
     'db_host'   => 'localhost',
-    'db_name'   => 'dynapixelsllc_meals',
-    'db_user'   => 'dynapixelsllc_meals',   // change if your database user has a different name
-    'db_pass'   => 'PUT_YOUR_DATABASE_PASSWORD_HERE',
-    'setup_key' => 'TYPE_A_LONG_RANDOM_TEXT_OF_20_OR_MORE_CHARACTERS',
+    'db_name'   => 'dynapixelsllc_meals',      // India: dynapixelsllc_india
+    'db_user'   => 'dynapixelsllc_meals',      // India: dynapixelsllc_india
+    'db_pass'   => 'TYPE-THE-DATABASE-PASSWORD',
+    'setup_key' => 'TYPE-A-LONG-RANDOM-KEY-OF-20-OR-MORE-CHARACTERS',
+
+    // Kitchen settings. For the UAE kitchen (dietmeal.ae/app):
+    'kitchen' => [
+        'code'      => 'AE',
+        'name'      => 'UAE',
+        'currency'  => 'AED',
+        'tax_label' => 'VAT',
+        'nutrition' => 'usda',   // usda = international values
+        'links'     => [ ['label' => 'India kitchen', 'url' => '/india/'] ],
+    ],
+
+    // For the India kitchen (dietmeal.ae/india) use this block instead:
+    // 'kitchen' => [
+    //     'code'      => 'IN',
+    //     'name'      => 'India',
+    //     'currency'  => 'INR',
+    //     'tax_label' => 'GST',
+    //     'nutrition' => 'ifct',   // ifct = Indian Food Composition Tables (NIN)
+    //     'links'     => [ ['label' => 'UAE kitchen', 'url' => '/app/'] ],
+    // ],
 ];

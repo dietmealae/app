@@ -11,6 +11,22 @@ function cfg(): array {
     return $c;
 }
 
+function kitchen(): array {
+    static $k = null;
+    if ($k === null) {
+        $c = cfg()['kitchen'] ?? [];
+        $k = [
+            'code' => preg_replace('/[^A-Z]/', '', strtoupper((string)($c['code'] ?? 'AE'))) ?: 'AE',
+            'name' => (string)($c['name'] ?? 'UAE'),
+            'currency' => (string)($c['currency'] ?? 'AED'),
+            'tax_label' => (string)($c['tax_label'] ?? 'VAT'),
+            'nutrition' => (string)($c['nutrition'] ?? 'usda'),
+            'links' => array_values(array_filter(array_map(fn($l) => ['label' => (string)($l['label'] ?? ''), 'url' => (string)($l['url'] ?? '')], (array)($c['links'] ?? [])), fn($l) => $l['label'] !== '' && preg_match('~^(/|https://)~', $l['url']))),
+        ];
+    }
+    return $k;
+}
+
 function db(): PDO {
     static $p = null;
     if ($p === null) {
@@ -30,7 +46,8 @@ function start_session(): void {
         'lifetime' => 0, 'path' => $path,
         'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true, 'samesite' => 'Strict',
     ]);
-    session_name('mealsid');
+    $kc = kitchen()['code'];
+    session_name($kc === 'AE' ? 'mealsid' : 'mealsid_' . strtolower($kc));
     session_start();
 }
 

@@ -7,13 +7,13 @@ $a = $_GET['a'] ?? '';
 $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 if ($post && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) out(['ok' => false], 415);
 $body = json_decode(file_get_contents('php://input') ?: '', true);
-$authed = !empty($_SESSION['uid']);
+$authed = !empty($_SESSION['uid']) && (($_SESSION['k'] ?? kitchen()['code']) === kitchen()['code']);
 $isAdmin = $authed && ($_SESSION['role'] ?? '') === 'admin';
 
 try {
     switch ($a) {
         case 'me':
-            out($authed ? ['ok' => true, 'user' => $_SESSION['user'], 'role' => $_SESSION['role'] ?? 'editor'] : ['ok' => false]);
+            out($authed ? ['ok' => true, 'user' => $_SESSION['user'], 'role' => $_SESSION['role'] ?? 'editor', 'kitchen' => kitchen()] : ['ok' => false, 'kitchen' => kitchen()]);
 
         case 'login':
             if (!$post) out(['ok' => false], 405);
@@ -32,8 +32,9 @@ try {
                 $_SESSION['uid'] = (int)$r['id'];
                 $_SESSION['user'] = $r['username'];
                 $_SESSION['role'] = $r['role'];
+                $_SESSION['k'] = kitchen()['code'];
                 $pdo->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
-                out(['ok' => true, 'role' => $r['role'], 'user' => $r['username']]);
+                out(['ok' => true, 'role' => $r['role'], 'user' => $r['username'], 'kitchen' => kitchen()]);
             }
             $pdo->prepare('INSERT INTO login_attempts (ip) VALUES (?)')->execute([$ip]);
             usleep(700000);
