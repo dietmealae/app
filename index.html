@@ -451,6 +451,16 @@ table.rit th:nth-child(2),table.rit td:nth-child(2){width:auto}
 /* list view */
 .vtog{display:inline-flex;border:1px solid var(--ln);border-radius:999px;overflow:hidden;margin:2px 0 12px}
 .vtog button{border:0;background:var(--sf);color:var(--mu);padding:6px 14px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}.vtog button.on{background:var(--ac);color:#fff}
+.dpk{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer;min-height:38px}
+.dpk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dpk i{font-style:normal;color:var(--mu);font-size:12px}.dpk.emp span{color:var(--mu)}.dpk:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.dpp{position:fixed;z-index:60;background:var(--sf);color:var(--tx);border:1px solid var(--ln);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
+.dpp.sheet{left:0;right:0;bottom:0;max-height:75vh;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.dph{display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--ln)}.dph input{flex:1;width:auto}
+.dpl{overflow-y:auto;padding:4px 0 6px}
+.dpg{padding:8px 12px 4px;font-size:12.5px;font-weight:700;color:var(--mu)}
+.dpo{padding:7px 12px 7px 20px;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:1px}
+.dpo:hover{background:var(--th,#eef3ef)}.dpo.on{background:color-mix(in srgb,var(--ac) 16%,var(--sf));box-shadow:inset 4px 0 0 var(--ac)}.dpo.on .dpn{color:var(--ac)}.dps{order:-1;flex-basis:100%;font-size:11.5px;font-weight:700;color:var(--ac)}
+.dpn{font-weight:600}.dpc{font-size:13px;color:var(--ac)}.dpc.nu{color:var(--mu);font-style:italic}.dpw{font-size:13px;color:var(--bad);font-weight:600}
 .dsel{width:100%;max-width:100%}
 .lvbar select.lvf{width:auto;min-width:190px}
 .lvbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.lvbar input{width:260px;max-width:100%}
@@ -547,9 +557,26 @@ const dishOpts=()=>{const o=[];S.recipes.forEach((r,ri)=>{const ps=parts(r);ps.f
 function recUse(){const u={};for(let d=1;d<=24;d++)['L','D'].forEach(t=>{((S.menu[d+'-'+t]||{}).lines||[]).forEach(l=>{if(l.r===''||l.r==null)return;(u[+l.r]=u[+l.r]||new Set()).add(d)})});return u}
 const dayList=ds=>{const a=[...ds].sort((x,y)=>x-y);return a.length+' day'+(a.length>1?'s':'')+(a.length<=5?': '+a.map(d=>'D'+d).join(', '):'')};
 const menuDishSel=(k,i,l)=>{const U=recUse(),cur=(l.r===''||l.r==null)?'':String(+l.r),nb=[day===1?24:day-1,day===24?1:day+1];
-const opt=([v,lb])=>{v=String(v);const ds=U[v];let t=lb;if(v!==cur){if(!ds||!ds.size)t+=' · not used';else{t+=' · '+dayList(ds);if(ds.has(day))t+=' · on this day';const near=nb.filter(d=>ds.has(d));if(near.length)t+=' · also '+near.map(d=>'D'+d).join(', ')}}return`<option value="${v}" ${v===cur?'selected':''}>${esc(t)}</option>`};
+const opt=([v,lb])=>{v=String(v);const ds=U[v];let c='',w='';if(!ds||!ds.size)c='not used';else{c=dayList(ds);const ws=[],here=['L','D'].reduce((c,t)=>c+((S.menu[day+'-'+t]||{}).lines||[]).filter(x=>x.r!==''&&x.r!=null&&String(+x.r)===v).length,0);if(here>(v===cur?1:0))ws.push(v===cur?'also used again on this day':'on this day');const near=nb.filter(d=>ds.has(d));if(near.length)ws.push('also '+near.map(d=>'D'+d).join(', '));w=ws.join(' · ')}return`<option value="${v}" data-n="${esc(lb)}" data-c="${esc(c)}" data-w="${esc(w)}" ${v===cur?'selected':''}>${esc(lb)}</option>`};
 const all=recOpts(),nu=all.filter(([v])=>!(U[v]&&U[v].size)).sort((a,b)=>a[1].localeCompare(b[1])),us=all.filter(([v])=>U[v]&&U[v].size).sort((a,b)=>U[a[0]].size-U[b[0]].size||a[1].localeCompare(b[1]));
-return`<select class="dsel" onchange="set('${k}.lines.${i}.r',this.value,1)"><option value="">Select…</option>${nu.length?`<optgroup label="Not used yet (${nu.length})">${nu.map(opt).join('')}</optgroup>`:''}${us.length?`<optgroup label="Used in menu, fewest first">${us.map(opt).join('')}</optgroup>`:''}</select>`};
+const nm=cur!==''&&S.recipes[+cur]?(S.recipes[+cur].name||'Recipe '+(+cur+1)):'';
+return`<select class="dsel" hidden onchange="set('${k}.lines.${i}.r',this.value,1)"><option value="">Select…</option>${nu.length?`<optgroup label="Not used yet (${nu.length})">${nu.map(opt).join('')}</optgroup>`:''}${us.length?`<optgroup label="Used in menu, fewest first">${us.map(opt).join('')}</optgroup>`:''}</select><button type="button" class="dpk ${nm?'':'emp'}" onclick="dpOpen(this)"><span>${nm?esc(nm):'Select…'}</span><i>▾</i></button>`};
+// ---- dish picker: list with coloured notes (a normal dropdown can't colour part of a line)
+let DP=null;
+function dpClose(){if(DP){DP.el.remove();document.removeEventListener('mousedown',DP.out,true);document.removeEventListener('keydown',DP.key,true);window.removeEventListener('resize',dpClose);DP=null}}
+window.dpOpen=btn=>{if(DP&&DP.btn===btn){dpClose();return}dpClose();const sel=btn.previousElementSibling;if(!sel)return;
+const el=document.createElement('div');el.className='dpp';const isM=innerWidth<640;
+const rows=()=>{const q=(el.querySelector('input').value||'').trim().toLowerCase();let h=`<div class="dpo ${sel.value===''?'on':''}" data-v=""><span class="dpn mu">None (clear)</span></div>`,cnt=0;[...sel.children].forEach(g=>{if(g.tagName!=='OPTGROUP')return;const os=[...g.children].filter(o=>!q||o.dataset.n.toLowerCase().includes(q));if(!os.length)return;h+=`<div class="dpg">${esc(g.label)}</div>`+os.map(o=>{cnt++;return`<div class="dpo ${o.selected?'on':''}" data-v="${o.value}"><span class="dpn">${esc(o.dataset.n)}</span>${o.selected?'<span class="dps">✓ Selected</span>':''}<span class="dpc ${o.dataset.c==='not used'?'nu':''}">${esc(o.dataset.c)}</span>${o.dataset.w?`<span class="dpw">⚠ ${esc(o.dataset.w)}</span>`:''}</div>`}).join('')});if(!cnt&&q)h+=`<div class="mu" style="padding:10px 12px">No dish matches “${esc(q)}”.</div>`;el.querySelector('.dpl').innerHTML=h};
+el.innerHTML=`<div class="dph"><input type="search" placeholder="Search dishes">${isM?'<button type="button" class="lk dpx">Close</button>':''}</div><div class="dpl"></div>`;document.body.appendChild(el);
+if(isM)el.classList.add('sheet');else{const r=btn.getBoundingClientRect(),w=Math.max(r.width,380),left=Math.min(r.left,innerWidth-w-8),below=innerHeight-r.bottom-12,above=r.top-12,up=below<320&&above>below;el.style.width=w+'px';el.style.left=Math.max(8,left)+'px';if(up){el.style.bottom=(innerHeight-r.top+4)+'px';el.style.maxHeight=Math.min(460,above)+'px'}else{el.style.top=(r.bottom+4)+'px';el.style.maxHeight=Math.min(460,below)+'px'}}
+const inp=el.querySelector('input');rows();inp.addEventListener('input',rows);
+const pickV=v=>{dpClose();if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event('change'))}};
+el.addEventListener('click',e=>{if(e.target.closest('.dpx')){dpClose();return}const o=e.target.closest('.dpo');if(o)pickV(o.dataset.v)});
+const out=e=>{if(!el.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))dpClose()};
+const key=e=>{if(e.key==='Escape'){dpClose();btn.focus()}else if(e.key==='Enter'&&document.activeElement===inp){const o=el.querySelector('.dpo[data-v]:not([data-v=""])');if(o){e.preventDefault();pickV(o.dataset.v)}}};
+document.addEventListener('mousedown',out,true);document.addEventListener('keydown',key,true);window.addEventListener('resize',dpClose);
+DP={el,btn,out,key};const on=el.querySelector('.dpo.on');if(on&&on.dataset.v)on.scrollIntoView({block:'center'});if(!isM)inp.focus()};
+{const _rDP=render;render=function(){dpClose();_rDP()}}
 const dishSel=(k,i,l)=>`<select onchange="setDish('${k}.lines.${i}',this.value)"><option value="">Select\u2026</option>${dishOpts().map(([v,lb])=>`<option value="${v}" ${v===((l.r===''||l.r==null)?'':l.r+':'+(l.pt||0))?'selected':''}>${esc(lb)}</option>`).join('')}</select>`;
 window.setDish=(path,v)=>{const[o,k]=ref(path+'.r'),[o2,k2]=ref(path+'.pt');if(!v){o[k]='';o2[k2]=0}else{const[a,b]=v.split(':');o[k]=+a;o2[k2]=+b}save()};
 function getM(d,t){const k=d+'-'+t;if(!S.menu[k])S.menu[k]={lines:[],pk:[]};return S.menu[k]}
