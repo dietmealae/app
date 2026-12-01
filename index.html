@@ -476,6 +476,15 @@ tr.delrow td{background:#fdeceb!important}tr.chgrow td{background:#fff8e6!import
 .cnote{color:#8a5a00;font-size:11.5px;font-weight:600;line-height:1.3;margin-top:3px;white-space:normal}
 .cnote .rvb{padding:1px 8px;font-size:11.5px;margin-left:4px}
 .revb{display:inline-block;background:#fde7a0;color:#6b4e00;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-top:3px}
+
+/* view only */
+.ig section.ro input:disabled,.ig section.ro select:disabled,.ig section.ro textarea:disabled{background:transparent;border-color:transparent;color:var(--tx);opacity:1;cursor:default;-webkit-text-fill-color:var(--tx)}
+.ig section.ro select:disabled{appearance:none;-webkit-appearance:none}
+.ig section.ro button:disabled{opacity:.35;cursor:default}
+.ig section.ro .cutc:disabled{opacity:1}.ig section.ro .cutc:not(.on):disabled{opacity:.45}
+.ig section.ro .mvb,.ig section.ro table.rit td:last-child button{visibility:hidden}
+.rohint{background:var(--th);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mu);margin:0 0 8px}
+.sfoot .edb{padding-left:18px;padding-right:18px}
 </style></head><body>
 <header><div class="hw"><span class="lg">🥗</span><div><h1>Healthy Meal Manager</h1><div class="sub">Costing, menu and plans for Weight Loss, Weight Balance and Weight Gain meals</div></div><div id="ctl"><span id="kit"></span><span id="sv"></span><button class="b" id="thm" onclick="cycleTheme()" title="Theme"></button><button class="b" id="lob" onclick="logout()">Log out</button></div></div></header><div id="bar"><nav id="nav"></nav><div id="mlist"></div></div><main id="app"></main>
 <script>
@@ -1016,11 +1025,11 @@ async function boot(){const m=await api('me');if(m.j&&m.j.kitchen)setKit(m.j.kit
 
 // ---- sticky footer for Raw items and Recipes
 const PD='onpointerdown="event.preventDefault()"';
-function sfoot(o){const dis=o.dirty?'':'disabled';return`<div class="sfoot">${o.conf||''}<button class="b" data-dy ${dis} ${PD} onclick="fAct('${o.save}')">${o.isNew?o.addL:o.updL}</button><button class="lk" ${o.isNew?'':'data-dy '+dis} ${PD} onclick="fAct('${o.undo}')">${o.isNew?'Discard':'Undo changes'}</button><span class="dirty fst">${o.dirty?'<i class="dot wk"></i>Unsaved changes':'No changes'}</span><span class="sp"></span>${o.dup?`<button class="lk" ${PD} onclick="fAct('dupRec')" title="Make a copy of this recipe">⧉ Duplicate</button>${KITS.filter(k=>k.code!==CURK).map(k=>`<button class="lk" ${PD} onclick="copyRec('${k.code}')" title="Copy this recipe to the ${esc(k.name)} kitchen">⇄ Copy to ${esc(k.name)}</button>`).join('')}`:''}<button class="lk" ${PD} onclick="fAct('${o.add}')">+ ${o.newL}</button>${o.isNew?'':`<button class="x" ${PD} onclick="fAct('${o.del}')">Delete</button>`}</div>`}
+function sfoot(o){const dis=o.dirty?'':'disabled';const view=!o.isNew&&!EDIT[o.kind];return`<div class="sfoot ${view?'view':''}">${o.conf||''}${view?`<button class="b edb" ${PD} onclick="startEdit('${o.kind}')">✎ Edit ${o.noun}</button><span class="mu sm fst">View only</span>`:`<button class="b" data-dy ${dis} ${PD} onclick="fAct('${o.save}')">${o.isNew?o.addL:o.updL}</button><button class="lk" ${PD} onclick="fAct('${o.undo}')">${o.isNew?'Discard':(o.dirty?'Undo changes':'Done')}</button><span class="dirty fst">${o.dirty?'<i class="dot wk"></i>Unsaved changes':'Editing'}</span>`}<span class="sp"></span>${o.dup?`<button class="lk" ${PD} onclick="fAct('dupRec')" title="Make a copy of this recipe">⧉ Duplicate</button>${KITS.filter(k=>k.code!==CURK).map(k=>`<button class="lk" ${PD} onclick="copyRec('${k.code}')" title="Copy this recipe to the ${esc(k.name)} kitchen">⇄ Copy to ${esc(k.name)}</button>`).join('')}`:''}<button class="lk" ${PD} onclick="fAct('${o.add}')">+ ${o.newL}</button>${o.isNew?'':`<button class="x" ${PD} onclick="fAct('${o.del}')">Delete</button>`}</div>`}
 const confChip=(d,what,fn)=>{const on=!!d.pc;return`<span class="cchip ${on?'ok':'no'}" title="${on?what+' confirmed on '+fmtD(d.pd):d.pd?'Last confirmed '+fmtD(d.pd):what+' never confirmed'}"><i></i>${on?what+' confirmed '+(d.pd?fmtD(d.pd):''):what+' not confirmed'}<button ${PD} onclick="fAct('${fn}${on?0:1}')">${on?'Undo':'Confirm'}</button></span>`};
 window.setPrice0=()=>setPrice(0);window.setPrice1=()=>setPrice(1);window.setRecConfirm0=()=>setRecConfirm(0);window.setRecConfirm1=()=>setRecConfirm(1);
-window.ftItem=()=>DR.dr?sfoot({conf:DR.idx<0?'':confChip(DR.dr,'Price','setPrice'),dirty:draftDirty(),isNew:DR.idx<0,save:'saveItem',undo:'cancelItem',add:'addItem',del:'delItem',addL:'Save item',updL:'Update item',newL:'New item'}):'';
-window.ftRec=()=>DR.d2?sfoot({conf:DR.idx2<0?'':confChip(DR.d2,'Recipe','setRecConfirm'),dup:DR.idx2>=0,dirty:recDirty(),isNew:DR.idx2<0,save:'saveRec',undo:'cancelRec',add:'addRec',del:'delRec',addL:'Save recipe',updL:'Update recipe',newL:'New recipe'}):'';
+window.ftItem=()=>DR.dr?sfoot({conf:DR.idx<0?'':confChip(DR.dr,'Price','setPrice'),dirty:draftDirty(),isNew:DR.idx<0,save:'saveItem',undo:'cancelItem',add:'addItem',del:'delItem',addL:'Save item',updL:'Update item',newL:'New item',kind:'items',noun:'item'}):'';
+window.ftRec=()=>DR.d2?sfoot({conf:DR.idx2<0?'':confChip(DR.d2,'Recipe','setRecConfirm'),dup:DR.idx2>=0,dirty:recDirty(),isNew:DR.idx2<0,save:'saveRec',undo:'cancelRec',add:'addRec',del:'delRec',addL:'Save recipe',updL:'Update recipe',newL:'New recipe',kind:'recipes',noun:'recipe'}):'';
 window.fAct=fn=>{const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!a.closest('aside'))a.blur();window[fn]()};
 document.addEventListener('input',e=>{if(tab!=='items'&&tab!=='recipes')return;const t=e.target;if(!t||t.closest('aside')||t.closest('.sfoot'))return;const f=document.querySelector('.sfoot');if(!f)return;f.querySelectorAll('[data-dy]').forEach(b=>b.disabled=false);const s=f.querySelector('.fst');if(s)s.innerHTML='<i class="dot wk"></i>Unsaved changes'});
 ['pick','pickRec','addItem','addRec'].forEach(fn=>{const o=window[fn];if(!o)return;window[fn]=(...a)=>{const r=o(...a);if(innerWidth<800){const s=document.querySelector('.ig section');if(s)s.scrollIntoView({block:'start'})}return r}});
@@ -1329,5 +1338,17 @@ document.querySelectorAll('table.lvt tbody tr').forEach(tr=>{const m=/lvOpen\('r
 if(tab==='menu'){document.querySelectorAll('#app table').forEach(t=>{[...t.rows].forEach(row=>{const b=row.querySelector('button[onclick^="del(\'menu."]');if(!b)return;const m=/del\('menu\.([^']+)\.lines',(\d+)\)/.exec(b.getAttribute('onclick'));if(!m)return;const k=m[1],i=+m[2],l=(S.menu[k]||{lines:[]}).lines[i];if(!l)return;const r=S.recipes[l.r],cell=row.cells[1]||row.cells[0];if(!cell||cell.querySelector('.dnote,.cnote'))return;
 if((l.r===''||l.r==null||!r)&&l.dn){row.classList.add('delrow');cell.insertAdjacentHTML('beforeend',`<div class="dnote">“${esc(l.dn)}” was deleted. Pick another dish or remove it.</div>`)}else if(r){const t2=recLastChange(r);if(t2&&t2>(l.rv||0)){row.classList.add('chgrow');cell.insertAdjacentHTML('beforeend',`<div class="cnote">Recipe updated ${fmtT(t2)} <button class="lk rvb" onclick="lineReviewed('${k}',${i})">✓ Reviewed</button></div>`)}}})})}
 }catch(e){console.warn(e)}}}
+
+// ---- view only until Edit is pressed (saved raw items and recipes)
+const EDIT={items:false,recipes:false};
+window.startEdit=k=>{EDIT[k]=true;render();setTimeout(()=>{const f=document.querySelector('.ig section input:not([disabled]),.ig section select:not([disabled])');if(f)f.focus()},30)};
+{const w=(fn,k,v)=>{const o=window[fn];if(!o)return;window[fn]=(...a)=>{const r=o(...a);EDIT[k]=v;render();return r}};
+w('pick','items',false);w('addItem','items',true);w('pickRec','recipes',false);w('addRec','recipes',true);w('dupRec','recipes',true);
+['saveItem','saveRec'].forEach(fn=>{const k=fn==='saveItem'?'items':'recipes',o=window[fn];window[fn]=(...a)=>{const r=o(...a);const ok=k==='items'?(DR.dr&&DR.idx>=0&&!draftDirty()):(DR.d2&&DR.idx2>=0&&!recDirty());if(ok&&a[0]!==true){EDIT[k]=false;render()}return r}});
+['cancelItem','cancelRec'].forEach(fn=>{const k=fn==='cancelItem'?'items':'recipes',o=window[fn];window[fn]=(...a)=>{const wasDirty=k==='items'?(DR.dr&&draftDirty()):(DR.d2&&recDirty());const r=o(...a);if(!wasDirty){EDIT[k]=false;render()}return r}})}
+{const _r11=render;render=function(){_r11();try{if(tab!=='items'&&tab!=='recipes')return;const k=tab,sec=document.querySelector('.ig section');if(!sec)return;const view=k==='items'?(DR.dr&&DR.idx>=0&&!EDIT.items):(DR.d2&&DR.idx2>=0&&!EDIT.recipes);
+sec.classList.toggle('ro',!!view);if(!view)return;
+sec.querySelectorAll('input,select,textarea,button').forEach(e=>{if(e.closest('.sfoot')||e.closest('.revban')||e.closest('summary')||e.closest('.keep'))return;e.disabled=true});
+const top=sec.querySelector('.rohint');if(!top){const h=sec.querySelector('.updtop,.revban,.uline,.rname')||sec.firstElementChild;const html=`<div class="rohint">🔒 View only. Press <b>✎ Edit</b> at the bottom to change this ${k==='items'?'item':'recipe'}.</div>`;if(h)h.insertAdjacentHTML('beforebegin',html);else sec.insertAdjacentHTML('afterbegin',html)}}catch(e){console.warn(e)}}}
 boot();
 </script></body></html>
