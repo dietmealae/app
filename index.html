@@ -527,7 +527,7 @@ h3.mch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h3.mch .ncb{margin
 .hbtn{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--ln);border-radius:9px;padding:6px 12px;background:var(--sf);color:var(--tx);cursor:pointer}.hbtn.p{background:var(--ac);color:#fff;border-color:var(--ac)}.hbtn.w{background:#fbeab0;border-color:#e0a526;color:#6b4e00}
 .howw{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fbeab0;color:#6b4e00;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:14px;font-weight:600}.howw .howch{font-weight:400}.howwb{margin-left:auto;display:flex;gap:10px;align-items:center}
 :root[data-theme="dark"] .howw{background:#3a3214;color:#f2c230}
-#howta{font:14.5px/1.6 inherit;font-family:inherit}
+#howta{font:14.5px/1.6 inherit;font-family:inherit;padding:14px 16px;overflow:hidden;resize:none;min-height:160px;border-radius:12px;box-sizing:border-box}
 .uibox{border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--zb)}.uibox.on{border-color:var(--rc);background:var(--rcb)}
 .uitog{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:2px}.uitog input{width:18px;height:18px}
 .uig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.uig>div{display:flex;flex-direction:column;gap:3px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.uig small{font-size:12px}
@@ -1600,4 +1600,10 @@ window.lsClearQ=()=>{SRCH[tab]='';lsSave();render()};window.lsClearF=()=>{srt[ta
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target&&e.target.matches&&e.target.matches('#app .il input[type=search]')&&e.target.value){e.preventDefault();e.target.value='';window.flt('')}});
 let LSCR=false;['pick','pickRec','pickCust'].forEach(fn=>{const o=window[fn];if(typeof o==='function')window[fn]=function(...a){LSCR=true;return o.apply(this,a)}});
 {const _rLS=render;render=function(){_rLS();try{if(tab==='items'||tab==='recipes'||tab==='customers'){lsChips();if(LSCR){LSCR=false;const on=document.querySelector('#app .ls .li.on');const L=on&&on.closest('.ls');if(L&&L.scrollHeight>L.clientHeight){const d=on.getBoundingClientRect().top-L.getBoundingClientRect().top;if(d<0||d>L.clientHeight-50)L.scrollTop+=d-L.clientHeight/3}}}}catch(e){console.warn(e)}}}
+
+// How to make box grows with its text (no inner scroll)
+const howGrow=t=>{if(!t)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='howta')howGrow(e.target)},true);
+{const _rHG=render;render=function(){_rHG();try{howGrow(document.getElementById('howta'))}catch(e){}}}
+window.addEventListener('resize',()=>howGrow(document.getElementById('howta')));
 </script></body></html>
