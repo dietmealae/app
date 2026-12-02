@@ -1599,11 +1599,18 @@ window.lsClearQ=()=>{SRCH[tab]='';lsSave();render()};window.lsClearF=()=>{srt[ta
 {const _f=window.flt;window.flt=v=>{SRCH[tab]=v;lsSave();_f(v);lsChips()}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target&&e.target.matches&&e.target.matches('#app .il input[type=search]')&&e.target.value){e.preventDefault();e.target.value='';window.flt('')}});
 let LSCR=false;['pick','pickRec','pickCust'].forEach(fn=>{const o=window[fn];if(typeof o==='function')window[fn]=function(...a){LSCR=true;return o.apply(this,a)}});
-{const _rLS=render;render=function(){_rLS();try{if(tab==='items'||tab==='recipes'||tab==='customers'){lsChips();if(LSCR){LSCR=false;const on=document.querySelector('#app .ls .li.on');const L=on&&on.closest('.ls');if(L&&L.scrollHeight>L.clientHeight){const d=on.getBoundingClientRect().top-L.getBoundingClientRect().top;if(d<0||d>L.clientHeight-50)L.scrollTop+=d-L.clientHeight/3}}}}catch(e){console.warn(e)}}}
+{const _rLS=render;render=function(){_rLS();try{if(tab==='items'||tab==='recipes'||tab==='customers'){lsChips();}}catch(e){console.warn(e)}}}
 
 // How to make box grows with its text (no inner scroll)
 const howGrow=t=>{if(!t)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='howta')howGrow(e.target)},true);
 {const _rHG=render;render=function(){_rHG();try{howGrow(document.getElementById('howta'))}catch(e){}}}
 window.addEventListener('resize',()=>howGrow(document.getElementById('howta')));
+
+// ---- keep the side list (and page) still when the screen redraws
+{const _rKS=render;render=function(){const L0=document.querySelector('#app .ig .ls'),st=L0?L0.scrollTop:0,t0=tab,y=window.scrollY,picked=LSCR;LSCR=false;_rKS();
+try{if(tab!==t0)return;const L=document.querySelector('#app .ig .ls');if(L&&L0)L.scrollTop=st;
+if(innerWidth>=800&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
+if(picked&&innerWidth>=800){const sec=document.querySelector('#app .ig section');if(sec){const r=sec.getBoundingClientRect();if(r.top<0)window.scrollTo(0,window.scrollY+r.top-70)}}
+if(L){const on=L.querySelector('.li.on');if(on&&on.offsetParent){const a=on.getBoundingClientRect(),b=L.getBoundingClientRect();if(a.top<b.top)L.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)L.scrollTop+=a.bottom-b.bottom+8}}}catch(e){console.warn(e)}}}
 </script></body></html>
