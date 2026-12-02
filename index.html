@@ -922,10 +922,10 @@ const planPrice=(c,t,d)=>n((S.prices||{})[`${c}|${t}|${d}`]);
 const rbyId=id=>S.recipes.find(r=>r.id===id);
 function packCalc(items,q){const o={w:0,cost:0,cal:0,p:0,c:0,f:0,fi:0};(items||[]).forEach(it=>{const r=rbyId(it.rid);if(!r)return;const x=dish(r,n(it.g),it.pt||0);o.w+=x.w;o.cost+=x.cost;MK.forEach(k=>o[k]+=x[k])});const m=q==null?1:q;Object.keys(o).forEach(k=>o[k]*=m);return o}
 function packRaw(items,q,acc){(items||[]).forEach(it=>{const r=rbyId(it.rid);if(!r)return;const pt=it.pt||0,c=pcalc(r,pt),k=c.fin?n(it.g)*q/c.fin:0;(r.ing||[]).forEach(g=>{if((g.pt||0)!==pt)return;rawAdd(LI(g),g,k,acc,[r.id])})})}
-const partType=(r,pt)=>{const p=parts(r)[pt]||{};if(p.type)return p.type;const t=((r.name||'')+' '+(p.name||'')).toLowerCase();if(/gravy|sauce|masala\b/.test(t))return'gravy';if(/chicken|fish|mutton|lamb|beef|egg|prawn|shrimp|paneer|tofu|protein|kebab|tikka/.test(t))return'protein';if(/curry|\bdal\b|sambar|kurma|korma/.test(t))return'curry';if(/rice|pasta|noodle|roti|chapati|dosa|bread|quinoa|pulao|biryani|oats|carb|idli|paratha/.test(t))return'carb';if(/salad|raita/.test(t))return'salad';if(/vegetable|\bveg\b|sabzi|stir fry|poriyal|thoran|beans|cabbage/.test(t))return'veg';return''};
+const partType=(r,pt)=>{const p=parts(r)[pt]||{};if(p.type)return p.type;const t=((r.name||'')+' '+(p.name||'')).toLowerCase();if(/\bdal\b|\bdhal\b|chana|chole|rajma|lobia|moong|masoor|toor|sambar|lentil|kadala|cherupayar|parippu|pulses|\bbeans? curry/.test(t)&&!/chicken|fish|mutton|lamb|beef|prawn|shrimp/.test(t))return'veg';if(/gravy|sauce|masala\b/.test(t))return'gravy';if(/chicken|fish|mutton|lamb|beef|egg|prawn|shrimp|paneer|tofu|protein|kebab|tikka/.test(t))return'protein';if(/curry|kurma|korma/.test(t))return'curry';if(/rice|pasta|noodle|roti|chapati|dosa|bread|quinoa|pulao|biryani|oats|carb|idli|paratha/.test(t))return'carb';if(/salad|raita/.test(t))return'salad';if(/vegetable|\bveg\b|sabzi|stir fr(y|ied)|poriyal|thoran|beans|cabbage|carrot|beetroot|potato|spinach|palak|okra|bhindi|cauliflower|gobi|broccoli|capsicum|kass|zucchini|pumpkin|mushroom|aloo|peas|brinjal|baingan|corn/.test(t))return'veg';return''};
 function extraItems(md,t,ex){const out=[];(ex||[]).forEach(e=>{const l=getM(md,t).lines.find(l=>{const r=S.recipes[l.r];return r&&partType(r,l.pt||0)===e.type});if(l){const r=S.recipes[l.r];out.push({rid:r.id,pt:l.pt||0,g:n(e.grams)})}else out.push({miss:e.type})});return out}
 const EXL={protein:'Protein',carb:'Carbs',veg:'Veg',salad:'Salad',gravy:'Gravy',curry:'Curry'},EXS={protein:'Protein (chicken, fish)',carb:'Carbs (rice, bread, chapati, dosa)',veg:'Vegetables',salad:'Salad',gravy:'Gravy',curry:'Curry'};
-const TYPES=[['','Automatic'],['protein','Protein (chicken, fish)'],['gravy','Gravy or sauce'],['curry','Curry'],['carb','Carbs (rice, bread, chapati, dosa)'],['veg','Vegetable'],['salad','Salad'],['other','Other']];
+const TYPES=[['','Automatic'],['protein','Protein (chicken, fish)'],['gravy','Gravy or sauce'],['curry','Curry'],['carb','Carbs (rice, bread, chapati, dosa)'],['veg','Vegetables & pulses (dal, chana, rajma)'],['salad','Salad'],['other','Other']];
 const xpOf=t=>n((S.xp||{})[t]);
 const extrasOf=o=>{try{return o.extras?JSON.parse(o.extras):[]}catch(e){return[]}};
 const extrasTxt=o=>extrasOf(o).map(e=>'+'+f(e.grams)+' g '+(EXL[e.type]||e.type)).join(', ');
@@ -1603,9 +1603,9 @@ e.innerHTML=`<span class="sd ${r.pc?'ok':'no'}" title="${r.pc?'Confirmed':'Not c
 if(tab==='menu')document.querySelectorAll('#app .mc table').forEach(t=>{if(t.querySelector('.dpk'))t.classList.add('dtab')})}catch(e){console.warn(e)}}}
 
 // ---- Recipes grouped by dish type (side list and list view)
-const RG=[['g1','Protein, gravy & curry','#c0573f'],['g2','Carbs','#b8860b'],['g3','Vegetable','#3f8f3a'],['g4','Salad','#2e8a85'],['g5','Others','#7a6f8e'],['hm','Home-made ingredients','var(--rc)']];
+const RG=[['g1','Protein, gravy & curry','#c0573f'],['g2','Carbs','#b8860b'],['g3','Vegetables & pulses','#3f8f3a'],['g4','Salad','#2e8a85'],['g5','Others','#7a6f8e'],['hm','Home-made ingredients','var(--rc)']];
 const TYL={gravy:'Gravy or sauce',curry:'Curry'};
-const CATL={protein:'Protein',gravy:'Gravy or sauce',curry:'Curry',carb:'Carbs',veg:'Vegetable',salad:'Salad',other:'Others'};
+const CATL={protein:'Protein',gravy:'Gravy or sauce',curry:'Curry',carb:'Carbs',veg:'Vegetables & pulses',salad:'Salad',other:'Others'};
 const catOf=r=>{const t=partType(r,0);return CATL[t]?t:'other'};
 const catTag=(r,cls)=>{if(!r)return'';const t=catOf(r),auto=!(parts(r)[0]||{}).type;return`<span class="cat k-${t} ${auto?'auto':''} ${cls||''}" title="${auto?'Dish type is Automatic (guessed from the name). Set it in Cooking.':'Dish type'}">${CATL[t]}${auto?' (auto)':''}</span>`};
 const recUseAll=i=>{const o=[];for(let d=1;d<=24;d++)['L','D'].forEach(t=>{((S.menu[d+'-'+t]||{}).lines||[]).forEach(l=>{if(l.r!==''&&l.r!=null&&+l.r===+i&&!o.some(x=>x.d===d&&x.t===t))o.push({d,t})})});return o};
