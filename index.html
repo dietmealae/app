@@ -551,6 +551,7 @@ table.dtab td:nth-child(n+3):nth-child(-n+5)::before{display:block;font-size:11p
 :root[data-theme="dark"] .cat[class*="ic-"]{background:#24302b;color:#d9e6df}
 tr.rawg td{background:var(--zb);font-size:13px;padding:7px 8px}.rgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
 .nocktog{display:inline-flex;align-items:center;gap:8px;font-weight:700;margin:2px 10px 8px 0;cursor:pointer}.nocktog input{width:18px;height:18px}.ckg.ck2{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:640px){.ckg.ck2{grid-template-columns:minmax(0,1fr)}}
+#navtoast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:#13423a;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:92vw;text-align:center}#navtoast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .uibox{border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--zb)}.uibox.on{border-color:var(--rc);background:var(--rcb)}
 .uitog{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:2px}.uitog input{width:18px;height:18px}
 .uig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.uig>div{display:flex;flex-direction:column;gap:3px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.uig small{font-size:12px}
@@ -1663,4 +1664,22 @@ try{if(tab!==t0)return;const L=document.querySelector('#app .ig .ls');if(L&&L0)L
 if(innerWidth>=800&&Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
 if(picked&&innerWidth>=800){const sec=document.querySelector('#app .ig section');if(sec){const r=sec.getBoundingClientRect();if(r.top<0)window.scrollTo(0,window.scrollY+r.top-70)}}
 if(L){const on=L.querySelector('.li.on');if(on&&on.offsetParent){const a=on.getBoundingClientRect(),b=L.getBoundingClientRect();if(a.top<b.top)L.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)L.scrollTop+=a.bottom-b.bottom+8}}}catch(e){console.warn(e)}}}
+
+// ---- Back button: moves between screens inside the app instead of leaving it
+let NAVPOP=false,NAVINIT=false,NAVROOTT=0,NAVREADY=false;
+{const o=loadState;loadState=async function(...a){NAVREADY=false;const r=await o.apply(this,a);NAVREADY=true;try{navRecord()}catch(e){}return r}}
+const navKey=()=>JSON.stringify({tab,item:tab==='items'&&DR.dr&&DR.idx>=0&&S.items[DR.idx]?S.items[DR.idx].name:null,rec:tab==='recipes'&&DR.d2&&DR.idx2>=0&&S.recipes[DR.idx2]?(S.recipes[DR.idx2].id||S.recipes[DR.idx2].name):null,day:tab==='menu'?day:null,cust:tab==='customers'&&CD&&CD.id?CD.id:null});
+function navToast(t){let e=document.getElementById('navtoast');if(!e){e=document.createElement('div');e.id='navtoast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function navRecord(){if(NAVPOP||!ready||!VIEW_OK||!NAVREADY)return;const k=navKey();if(!NAVINIT){NAVINIT=true;try{history.replaceState({hmm:1,root:1},'');history.pushState({hmm:1,v:k},'')}catch(e){}return}const st=history.state;if(st&&st.hmm&&st.v===k)return;let rep=false;try{const o=st&&st.v?JSON.parse(st.v):null,nw=JSON.parse(k);rep=!!(o&&o.tab===nw.tab&&!o.item&&!o.rec&&!o.cust&&o.tab!=='menu')}catch(e){}try{rep?history.replaceState({hmm:1,v:k},''):history.pushState({hmm:1,v:k},'')}catch(e){}}
+function navApply(k){let v;try{v=JSON.parse(k)}catch(e){return}NAVPOP=true;try{
+if(v.tab&&v.tab!==tab){tab=v.tab;if(v.tab==='menu'&&v.day)day=v.day;render();if(CRMTABS.includes(tab)&&C.loaded)crmLoad()}else if(v.tab==='menu'&&v.day&&v.day!==day){day=v.day;render()}
+if(v.tab==='items'&&v.item){const i=S.items.findIndex(x=>x.name===v.item);if(i>=0&&i!==DR.idx)pick(i)}
+if(v.tab==='recipes'&&v.rec){const i=S.recipes.findIndex(x=>(x.id||x.name)===v.rec);if(i>=0&&i!==DR.idx2)pickRec(i)}
+if(v.tab==='customers'){const c=v.cust&&C.customers?C.customers.find(x=>+x.id===+v.cust):null;if(c&&(!CD||+CD.id!==+v.cust))pickCust(+v.cust);else if(!v.cust&&CD){CD=null;AD=null;render()}}
+}finally{NAVPOP=false}}
+addEventListener('popstate',e=>{const st=e.state;if(!ready)return;
+if(anyDirty()){try{history.pushState({hmm:1,v:navKey()},'')}catch(x){}navToast('You have unsaved changes. Press Update to save them, or Undo changes, then go back.');return}
+if(st&&st.root){if(Date.now()-NAVROOTT<3000){history.back();return}NAVROOTT=Date.now();try{history.pushState({hmm:1,v:navKey()},'')}catch(x){}navToast('Press Back again to leave the app.');return}
+if(st&&st.hmm&&st.v)navApply(st.v)});
+{const _rNV=render;render=function(){_rNV();try{navRecord()}catch(e){}}}
 </script></body></html>
